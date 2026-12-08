@@ -327,7 +327,7 @@ if (inquiry) {
       const uploaded: { url: string; name: string; size: number }[] = [];
       if (files.length) {
         progress.hidden = false;
-        const { upload } = await import("@vercel/blob/client");
+        const { uploadPresigned: upload } = await import("@vercel/blob/client");
         const stamp = new Date().toISOString().slice(0, 10);
         let done = 0;
         for (const f of files) {
