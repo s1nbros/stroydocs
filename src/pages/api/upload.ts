@@ -5,18 +5,20 @@
  */
 import type { APIRoute } from "astro";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import { UPLOAD_LIMITS } from "../../lib/inquiry";
+import { UPLOAD_LIMITS, blobToken } from "../../lib/inquiry";
 
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return Response.json({ error: "not_configured" }, { status: 503 });
+  const token = blobToken();
+  if (!token) return Response.json({ error: "not_configured" }, { status: 503 });
 
   try {
     const body = (await request.json()) as HandleUploadBody;
     const result = await handleUpload({
       body,
       request,
+      token,
       onBeforeGenerateToken: async (pathname) => {
         const lower = pathname.toLowerCase();
         if (!lower.startsWith("inquiries/") || !UPLOAD_LIMITS.extensions.some((ext) => lower.endsWith(ext))) {

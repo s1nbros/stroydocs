@@ -11,3 +11,11 @@ export const UPLOAD_LIMITS = {
 export const INQUIRY_TO = "info@stroydocs.net";
 /** Sender address — the domain must be verified in Resend. */
 export const INQUIRY_FROM = "StroyDocs сайт <forms@stroydocs.net>";
+
+/**
+ * Vercel Blob read-write token. Vercel names it BLOB_READ_WRITE_TOKEN by default, or
+ * <PREFIX>_READ_WRITE_TOKEN when the store was connected with a custom prefix — accept both.
+ */
+export const blobToken = (): string | undefined =>
+  process.env.BLOB_READ_WRITE_TOKEN ||
+  Object.entries(process.env).find(([k, v]) => k.endsWith("_READ_WRITE_TOKEN") && v?.startsWith("vercel_blob_rw_"))?.[1];
