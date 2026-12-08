@@ -3,7 +3,8 @@
  * All animation lives in motion.ts (GSAP).
  */
 import { gsap } from "gsap";
-import { FORMSPREE_ENDPOINT, checklistStages, quote, site } from "../data/site";
+import { checklistStages, quote, site } from "../data/site";
+import { UPLOAD_LIMITS } from "../lib/inquiry";
 import "./motion";
 
 const root = document.documentElement;
@@ -238,45 +239,143 @@ if (checklist) {
   render();
 }
 
-/* ---------- Forms (Formspree) ---------- */
+/* ---------- Inquiry form: files go to Vercel Blob, details + links are emailed ---------- */
 
-const isPlaceholder = FORMSPREE_ENDPOINT.includes("YOUR_FORM_ID");
+const inquiry = document.querySelector<HTMLFormElement>("form[data-inquiry]");
+if (inquiry) {
+  const form = inquiry;
+  const status = form.querySelector<HTMLElement>(".form-status")!;
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const input = form.querySelector<HTMLInputElement>("[data-files]")!;
+  const drop = form.querySelector<HTMLElement>("[data-drop]")!;
+  const list = form.querySelector<HTMLElement>("[data-file-list]")!;
+  const progress = form.querySelector<HTMLElement>("[data-progress]")!;
+  const bar = form.querySelector<HTMLElement>("[data-progress-bar]")!;
+  const fallback = `Обадете се на ${site.phoneDisplay}, пишете във Viber или на ${site.email}.`;
+  let files: File[] = [];
 
-document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((form) => {
-  const status = form.querySelector<HTMLElement>(".form-status");
-  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-  const say = (msg: string, ok: boolean) => {
-    if (!status) return;
+  const mb = (n: number) =>
+    n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+  const say = (msg: string, ok = true) => {
     status.textContent = msg;
     status.style.color = ok ? "" : "#ff8a80";
   };
 
-  form.querySelector<HTMLInputElement>('input[type="file"]')?.addEventListener("change", (e) => {
-    const input = e.target as HTMLInputElement;
-    const label = form.querySelector(".file-name");
-    if (label) label.textContent = input.files?.[0]?.name ?? "КСС, чертеж или снимка";
+  const render = () => {
+    list.replaceChildren(
+      ...files.map((f, i) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<i class="fa-regular fa-file" aria-hidden="true"></i><span class="name"></span><span class="size">${mb(f.size)}</span><button type="button" aria-label="Премахни файла"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;
+        li.querySelector(".name")!.textContent = f.name;
+        li.querySelector("button")!.addEventListener("click", () => {
+          files.splice(i, 1);
+          render();
+        });
+        return li;
+      }),
+    );
+  };
+
+  const add = (incoming: FileList | File[]) => {
+    const problems: string[] = [];
+    for (const f of incoming) {
+      const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
+      if (!UPLOAD_LIMITS.extensions.includes(ext)) problems.push(`„${f.name}“ — неподдържан формат`);
+      else if (f.size > UPLOAD_LIMITS.maxFileBytes) problems.push(`„${f.name}“ е над ${mb(UPLOAD_LIMITS.maxFileBytes)}`);
+      else if (files.length >= UPLOAD_LIMITS.maxFiles) problems.push(`До ${UPLOAD_LIMITS.maxFiles} файла`);
+      else if (!files.some((x) => x.name === f.name && x.size === f.size)) files.push(f);
+    }
+    render();
+    say(problems.length ? `${[...new Set(problems)].join(" · ")}. Можете да ги пратите и на ${site.email}.` : "", !problems.length);
+  };
+
+  input.addEventListener("change", () => {
+    if (input.files) add(input.files);
+    input.value = "";
+  });
+  ["dragenter", "dragover"].forEach((ev) =>
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      drop.classList.add("is-over");
+    }),
+  );
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove("is-over")));
+  drop.addEventListener("drop", (e) => {
+    e.preventDefault();
+    if (e.dataTransfer?.files.length) add(e.dataTransfer.files);
   });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (isPlaceholder) {
-      say(`Формата още не е свързана — обадете се на ${site.phoneDisplay} или пишете във Viber.`, false);
+    const fd = new FormData(form);
+    const name = String(fd.get("name") ?? "").trim();
+    const phone = String(fd.get("phone") ?? "").trim();
+    if (!name || !phone) {
+      say("Попълнете име и телефон.", false);
+      form.querySelector<HTMLInputElement>(name ? "#f-phone" : "#f-name")?.focus();
       return;
     }
-    submit?.setAttribute("disabled", "");
-    say("Изпращане…", true);
+    const total = files.reduce((s, f) => s + f.size, 0);
+    if (total > UPLOAD_LIMITS.maxTotalBytes) {
+      say(`Общо файловете са над ${mb(UPLOAD_LIMITS.maxTotalBytes)}. ${fallback}`, false);
+      return;
+    }
+
+    submit.disabled = true;
     try {
-      const res = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
+      // 1. Upload each file straight to storage (no size limit from the email function)
+      const uploaded: { url: string; name: string; size: number }[] = [];
+      if (files.length) {
+        progress.hidden = false;
+        const { upload } = await import("@vercel/blob/client");
+        const stamp = new Date().toISOString().slice(0, 10);
+        let done = 0;
+        for (const f of files) {
+          say(`Качване на файловете… ${uploaded.length + 1} от ${files.length}`);
+          const safe = f.name.replace(/[^\p{L}\p{N}._-]+/gu, "_");
+          const blob = await upload(`inquiries/${stamp}/${safe}`, f, {
+            access: "public",
+            handleUploadUrl: "/api/upload",
+            multipart: f.size > 20 * 1024 * 1024,
+            onUploadProgress: ({ loaded }) => {
+              bar.style.width = `${Math.min(100, ((done + loaded) / total) * 100)}%`;
+            },
+          });
+          done += f.size;
+          uploaded.push({ url: blob.url, name: f.name, size: f.size });
+        }
+      }
+
+      // 2. Send the details and file links to the office
+      say("Изпращане…");
+      const res = await fetch("/api/inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          phone,
+          email: fd.get("email"),
+          project_type: fd.get("project_type"),
+          message: fd.get("message"),
+          website: fd.get("website"),
+          files: uploaded,
+        }),
+      });
       if (!res.ok) throw new Error(String(res.status));
       form.reset();
-      say("Благодарим! Ще ви отговорим до 2 часа в работен ден.", true);
-    } catch {
-      say(`Нещо се обърка. Обадете се на ${site.phoneDisplay} или пишете във Viber.`, false);
+      files = [];
+      render();
+      say("Благодарим! Получихме запитването и файловете. Ще ви отговорим до 2 часа в работен ден.");
+    } catch (err) {
+      console.error(err);
+      say(`Нещо се обърка при изпращането. ${fallback}`, false);
     } finally {
-      submit?.removeAttribute("disabled");
+      submit.disabled = false;
+      progress.hidden = true;
+      bar.style.width = "0";
     }
   });
-});
+}
 
 /* ---------- Pricing calculator ---------- */
 

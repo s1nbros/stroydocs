@@ -7,19 +7,11 @@ export const site = {
   // Opens a Viber chat with the number (international format, "+" encoded as %2B)
   viberHref: "viber://chat?number=%2B359884782777",
   whatsappHref: "https://wa.me/359884782777",
-  // TODO: create this mailbox on stroydocs.net (or replace with the address you use)
-  email: "office@stroydocs.net",
+  email: "info@stroydocs.net",
   title: "КСС за строеж, актове и оферти — изготвяне до 48 часа | StroyDocs",
   description:
     "Изготвяне на КСС (количествено-стойностна сметка) за строеж, актове по Наредба №3 и оферти за обществени поръчки. Оферта в същия ден, готов документ до 2 работни дни. Цяла България.",
 };
-
-/**
- * FORMSPREE ENDPOINT — PLACEHOLDER
- * Create a form at https://formspree.io and replace YOUR_FORM_ID below.
- * Until then the forms show a "call us instead" message on submit.
- */
-export const FORMSPREE_ENDPOINT = "https://formspree.io/f/YOUR_FORM_ID";
 
 export const nav = [
   { href: "#top", label: "Начало" },

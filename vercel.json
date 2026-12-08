@@ -1,6 +1,0 @@
-{
-  "redirects": [
-    { "source": "/kss-za-stroezh", "destination": "/", "permanent": true },
-    { "source": "/kss-za-stroezh/", "destination": "/", "permanent": true }
-  ]
-}

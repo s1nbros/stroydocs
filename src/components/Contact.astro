@@ -1,10 +1,11 @@
 ---
-import { FORMSPREE_ENDPOINT, checklistStages, faq, projectTypes, site } from "../data/site";
+import { checklistStages, faq, projectTypes, site } from "../data/site";
 import BigMarquee from "./BigMarquee.astro";
 import Tape from "./Tape.astro";
 import Heading from "./Heading.astro";
 import { AnnotatedText } from "@/components/ui/annotated-text";
 import { LetterCascade } from "@/components/ui/letter-cascade";
+import { UPLOAD_LIMITS } from "../lib/inquiry";
 ---
 
 <!-- Free checklist: interactive, no sign-up (state kept in the browser) -->
@@ -102,7 +103,7 @@ import { LetterCascade } from "@/components/ui/letter-cascade";
     <div>
       <p class="eyebrow" data-reveal>Запитване</p>
       <Heading id="contact-title" text="Изпратете файла." dim="Цената е до 2 часа." />
-      <p class="lead" data-reveal style="--i:2">Четири полета. Без регистрация. Или просто се обадете или пишете във Viber.</p>
+      <p class="lead" data-reveal style="--i:2">Без регистрация. Прикачете чертежите — стигат директно до нас. Или просто се обадете или пишете във Viber.</p>
       <div class="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap" data-reveal style="--i:3">
         <a href={site.phoneHref} class="btn-white text-[17px]">
           <i class="fa-solid fa-phone" aria-hidden="true"></i>
@@ -122,40 +123,60 @@ import { LetterCascade } from "@/components/ui/letter-cascade";
 
     <form
       class="grid gap-5 rounded-[28px] border border-white/10 bg-[#0d1522] p-6 sm:p-10"
-      data-form
+      data-inquiry
       data-reveal
       style="--i:2"
-      action={FORMSPREE_ENDPOINT}
-      method="POST"
-      enctype="multipart/form-data"
+      novalidate
     >
-      <input type="hidden" name="_subject" value="Ново запитване" />
-      <div>
-        <label for="f-name" class="mb-2 block text-sm font-medium">Име</label>
-        <input id="f-name" name="name" required autocomplete="name" class="field" placeholder="Иван Петров" />
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="f-name" class="mb-2 block text-sm font-medium">Име</label>
+          <input id="f-name" name="name" required maxlength="120" autocomplete="name" class="field" placeholder="Иван Петров" />
+        </div>
+        <div>
+          <label for="f-phone" class="mb-2 block text-sm font-medium">Телефон</label>
+          <input id="f-phone" name="phone" type="tel" required maxlength="40" autocomplete="tel" inputmode="tel" class="field" placeholder="088 123 4567" />
+        </div>
       </div>
-      <div>
-        <label for="f-phone" class="mb-2 block text-sm font-medium">Телефон</label>
-        <input id="f-phone" name="phone" type="tel" required autocomplete="tel" inputmode="tel" class="field" placeholder="088 123 4567" />
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="f-email" class="mb-2 block text-sm font-medium">Имейл <span class="font-normal text-muted">(по желание)</span></label>
+          <input id="f-email" name="email" type="email" maxlength="160" autocomplete="email" class="field" placeholder="ivan@firma.bg" />
+        </div>
+        <div>
+          <label for="f-type" class="mb-2 block text-sm font-medium">Тип обект</label>
+          <select id="f-type" name="project_type" class="field">
+            <option value="" selected>Изберете…</option>
+            {projectTypes.map((t) => <option>{t}</option>)}
+          </select>
+        </div>
       </div>
+
       <div>
-        <label for="f-type" class="mb-2 block text-sm font-medium">Тип обект</label>
-        <select id="f-type" name="project_type" required class="field">
-          <option value="" disabled selected>Изберете…</option>
-          {projectTypes.map((t) => <option>{t}</option>)}
-        </select>
-      </div>
-      <div>
-        <span class="mb-2 block text-sm font-medium">Файл <span class="font-normal text-muted">(по желание)</span></span>
-        <label class="field file-drop">
+        <span class="mb-2 block text-sm font-medium">Файлове на обекта <span class="font-normal text-muted">(чертежи, КСС, снимки)</span></span>
+        <label class="field file-drop inquiry-drop" data-drop>
           <i class="fa-solid fa-arrow-up-from-bracket text-white" aria-hidden="true"></i>
-          <span class="file-name truncate">КСС, чертеж или снимка</span>
-          <input type="file" name="file" class="sr-only" accept=".pdf,.xls,.xlsx,.dwg,.jpg,.jpeg,.png,.zip" aria-label="Прикачи файл (по желание)" />
+          <span class="min-w-0">
+            <span class="block text-white">Изберете файлове или ги пуснете тук</span>
+            <span class="block text-[13px]">PDF, DWG, Excel, снимки, ZIP · до {UPLOAD_LIMITS.maxFiles} файла, до {UPLOAD_LIMITS.maxFileBytes / 1024 / 1024} MB всеки</span>
+          </span>
+          <input type="file" name="files" multiple class="sr-only" accept={UPLOAD_LIMITS.extensions.join(",")} aria-label="Прикачи файлове" data-files />
         </label>
+        <ul class="inquiry-files" data-file-list aria-live="polite"></ul>
       </div>
+
+      <div>
+        <label for="f-msg" class="mb-2 block text-sm font-medium">Бележка <span class="font-normal text-muted">(по желание)</span></label>
+        <textarea id="f-msg" name="message" rows="3" maxlength="4000" class="field" placeholder="Какво ви трябва — КСС, актове, срок…"></textarea>
+      </div>
+
+      <!-- Spam trap: hidden from people -->
+      <div class="hidden" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off" /></div>
+
       <button type="submit" class="btn-white mt-2 w-full !min-h-[58px] text-[17px]">
         <LetterCascade client:visible text="Изпрати запитване" /> <span class="btn-arrow" aria-hidden="true">→</span>
       </button>
+      <div class="inquiry-progress" hidden data-progress><i data-progress-bar></i></div>
       <p class="form-status text-center text-sm" role="status" aria-live="polite"></p>
       <p class="flex items-center justify-center gap-2 text-sm text-muted">
         <i class="fa-regular fa-clock" aria-hidden="true"></i> Отговаряме до 2 часа в работен ден.

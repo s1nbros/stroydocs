@@ -1,7 +1,7 @@
 # StroyDocs — website
 
 Single-page marketing site (Bulgarian) for a construction documentation service in Sofia.
-Astro + Tailwind CSS, static output, deployed to Vercel.
+Astro + Tailwind CSS, static pages plus two Vercel functions for the inquiry form, deployed to Vercel.
 
 ## Run
 
@@ -11,10 +11,14 @@ Astro + Tailwind CSS, static output, deployed to Vercel.
 
 ## Before launch
 
-1. **Formspree** — create a form at formspree.io and replace `YOUR_FORM_ID` in `src/data/site.ts`
-   (`FORMSPREE_ENDPOINT`). Until then both forms show a "call us instead" message.
-   File attachments require a paid Formspree plan.
-2. **Domain** — `site` in `astro.config.mjs` and the sitemap URL in `public/robots.txt` assume `https://stroydocs.net`.
+1. **Inquiry form** (`src/pages/api/upload.ts`, `src/pages/api/inquiry.ts`, settings in `src/lib/inquiry.ts`).
+   Files are uploaded from the browser straight to Vercel Blob, then the details and file links are emailed
+   to info@stroydocs.net through Resend (files up to 25 MB in total are also attached). Needs, in Vercel:
+   - a **Blob store** connected to the project (Storage → Create → Blob) — adds `BLOB_READ_WRITE_TOKEN`;
+   - `RESEND_API_KEY` (Settings → Environment Variables) from resend.com, with **stroydocs.net verified** in
+     Resend (DNS records at the domain registrar), so mail can be sent from forms@stroydocs.net.
+   Until both are set the form shows a "call us" message instead.
+2. **Domain** — `site` in `astro.config.mjs` and the sitemap URL in `public/robots.txt` assume `https://www.stroydocs.net`.
 3. **Placeholders** — email in `src/data/site.ts`; case-study quote author in `src/components/Proof.astro`.
 
 ## Structure

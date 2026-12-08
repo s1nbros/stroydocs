@@ -1479,6 +1479,75 @@ select.field {
   box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1);
 }
 
+.inquiry-drop {
+  min-height: 76px;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.inquiry-drop.is-over {
+  border-color: var(--accent);
+  background: rgba(200, 150, 62, 0.08);
+}
+.inquiry-files {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.inquiry-files li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 14px;
+}
+.inquiry-files li i {
+  color: var(--accent);
+}
+.inquiry-files .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inquiry-files .size {
+  color: #8a96a8;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.inquiry-files button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: #8a96a8;
+}
+.inquiry-files button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.inquiry-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.inquiry-progress i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+textarea.field {
+  resize: vertical;
+  min-height: 96px;
+  padding-top: 14px;
+}
+
 /* Floating contact buttons */
 .fab {
   position: fixed;
