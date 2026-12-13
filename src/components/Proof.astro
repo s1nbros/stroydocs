@@ -1,7 +1,7 @@
 ---
 import { otherPrices, pricingExamples, pricingKinds, pricingMin, pricingTiers, quote } from "../data/site";
 import { Image } from "astro:assets";
-import actsBinder from "../assets/acts-binder.jpg";
+import kssRecap from "../assets/real/kss-mladost-recap.png";
 
 // Real project: КСС for the rough construction of a mixed-use complex in Mladost
 const q0 = quote(640);
@@ -55,9 +55,9 @@ import { LetterCascade } from "@/components/ui/letter-cascade";
 
     <div class="mt-16 grid items-center gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
       <div class="tilt" data-tilt data-reveal-photo>
-      <figure class="photo-card">
-        <Image src={actsBinder} alt="Папка с подредени актове 12, 14, 19 и 15, готови за подпис" widths={[480, 800, 1100]} sizes="(min-width: 1024px) 50vw, 100vw" loading="lazy" decoding="async" />
-        <figcaption>Папка „Акт 15“ — подредена и проверена</figcaption>
+      <figure class="photo-card photo-card--doc">
+        <Image src={kssRecap} alt="Страница 1 от реалната КСС за обекта в ж.к. „Младост“: рекапитулация по раздели — основи и четири сгради, общо 5 325 449,83 € без ДДС" widths={[600, 900, 1300, 1800]} sizes="(min-width: 1024px) 50vw, 100vw" loading="lazy" decoding="async" />
+        <figcaption>Реалната КСС · стр. 1 от 10</figcaption>
       </figure>
       </div>
       <div data-reveal style="--i:1">

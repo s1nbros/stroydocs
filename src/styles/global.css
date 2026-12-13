@@ -1032,6 +1032,23 @@ button:hover > .btn-arrow {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
+/* A real document instead of a photo: show the whole page, no crop */
+.photo-card--doc {
+  border-radius: 18px;
+  background: #fff;
+}
+.photo-card--doc img {
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+.photo-card--doc figcaption {
+  position: static;
+  display: block;
+  padding: 11px 18px;
+  border-radius: 0;
+  background: #14213a;
+  color: rgba(255, 255, 255, 0.85);
+}
 
 /* ---------- Document gallery ---------- */
 
