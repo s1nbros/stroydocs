@@ -19,7 +19,7 @@ import Heading from "./Heading.astro";
 ---
 
 <!-- How it works: pinned while the three steps slide horizontally (desktop) -->
-<Tape variant="cross" text="Изпратете файл · Оферта до 2 часа · Готово до 48 часа" />
+<Tape variant="cross" text="Изпратете файл · Цена в същия ден · Готово до 2 работни дни" />
 <section class="steps-pin surface-b" data-pin aria-labelledby="process-title">
   <div class="pin-sticky" data-word="Процес">
     <div class="wrap">
@@ -42,7 +42,7 @@ import Heading from "./Heading.astro";
         <div class="step-visual step-quote" aria-hidden="true">
           <p class="quote-row"><span>Обект</span><b>Жилищна сграда, 640 м²</b></p>
           <p class="quote-row"><span>КСС</span><b>{`${Math.round(quote(640).kss).toLocaleString("bg-BG")} €`}</b></p>
-          <p class="quote-row"><span>Срок</span><b>48 часа</b></p>
+          <p class="quote-row"><span>Срок</span><b>3 работни дни</b></p>
           <p class="quote-time"><i class="fa-regular fa-clock"></i> изпратена след 1 ч 12 мин</p>
         </div>
         <h3 class="step-title">{steps[1].title}</h3>
