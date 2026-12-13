@@ -1,42 +1,34 @@
 ---
-import { Image } from "astro:assets";
-import kssDesk from "../assets/kss-desk.jpg";
-import actsBinder from "../assets/acts-binder.jpg";
 import Tape from "./Tape.astro";
 import Heading from "./Heading.astro";
 
 /**
- * Two rows of sample documents (and photos) sliding in opposite directions.
+ * Two rows of sample documents sliding in opposite directions.
  * Every document is a real sample (two or three pages) made for a made-up project; its files live in public/docs/:
  * <slug>-card.webp (the card), <slug>-1.webp, <slug>-2.webp … (one per page, for the viewer) and <slug>.pdf.
  * They are generated outside the site; replace the files with the same names to update them.
  */
-type Doc = { kind: "doc"; slug: string; title: string; sub: string; pages: number; landscape?: boolean };
-type Photo = { kind: "photo"; photo: ImageMetadata; alt: string };
-type Item = Doc | Photo;
+type Doc = { slug: string; title: string; sub: string; pages: number; landscape?: boolean };
 
-const row1: Item[] = [
-  { kind: "doc", slug: "kss", title: "КСС", sub: "груб строеж · 26 позиции", pages: 2 },
-  { kind: "doc", slug: "akt-obr-12", title: "Акт обр. 12", sub: "армировка на плоча преди бетониране", pages: 2 },
-  { kind: "photo", photo: kssDesk, alt: "Разпечатана количествено-стойностна сметка на бюро" },
-  { kind: "doc", slug: "akt-obr-14", title: "Акт обр. 14", sub: "за приемане на конструкцията", pages: 2 },
-  { kind: "doc", slug: "tehnichesko-predlozhenie", title: "Техническо предложение", sub: "за обществена поръчка", pages: 2 },
-  { kind: "doc", slug: "kolichestvena-smetka", title: "Количествена сметка", sub: "без цени · с ведомост", pages: 3 },
-  { kind: "doc", slug: "protokol-obr-2", title: "Протокол обр. 2", sub: "откриване на площадката, линия и ниво", pages: 2 },
+const row1: Doc[] = [
+  { slug: "kss", title: "КСС", sub: "груб строеж · 26 позиции", pages: 2 },
+  { slug: "akt-obr-12", title: "Акт обр. 12", sub: "армировка на плоча преди бетониране", pages: 2 },
+  { slug: "akt-obr-14", title: "Акт обр. 14", sub: "за приемане на конструкцията", pages: 2 },
+  { slug: "tehnichesko-predlozhenie", title: "Техническо предложение", sub: "за обществена поръчка", pages: 2 },
+  { slug: "kolichestvena-smetka", title: "Количествена сметка", sub: "без цени · с ведомост", pages: 3 },
+  { slug: "protokol-obr-2", title: "Протокол обр. 2", sub: "откриване на площадката, линия и ниво", pages: 2 },
 ];
-const row2: Item[] = [
-  { kind: "doc", slug: "akt-obr-19", title: "Акт обр. 19", sub: "изпълнени СМР за месеца и плащане", pages: 2, landscape: true },
-  { kind: "photo", photo: actsBinder, alt: "Папка с подредени актове 12, 14, 19 и 15" },
-  { kind: "doc", slug: "akt-obr-15", title: "Акт обр. 15", sub: "годност за приемане на строежа", pages: 2 },
-  { kind: "doc", slug: "oferta", title: "Оферта", sub: "ценово предложение към инвеститор", pages: 2 },
-  { kind: "doc", slug: "analiz-na-edinichni-ceni", title: "Анализ на цени", sub: "как се образува единичната цена", pages: 2 },
-  { kind: "doc", slug: "zapovedna-kniga", title: "Заповедна книга", sub: "заверка и вписани заповеди", pages: 2 },
+const row2: Doc[] = [
+  { slug: "akt-obr-19", title: "Акт обр. 19", sub: "изпълнени СМР за месеца и плащане", pages: 2, landscape: true },
+  { slug: "akt-obr-15", title: "Акт обр. 15", sub: "годност за приемане на строежа", pages: 2 },
+  { slug: "oferta", title: "Оферта", sub: "ценово предложение към инвеститор", pages: 2 },
+  { slug: "analiz-na-edinichni-ceni", title: "Анализ на цени", sub: "как се образува единичната цена", pages: 2 },
+  { slug: "zapovedna-kniga", title: "Заповедна книга", sub: "заверка и вписани заповеди", pages: 2 },
 ];
 
 // Data for the viewer, keyed by slug
 const viewer = Object.fromEntries(
   [...row1, ...row2]
-    .filter((d): d is Doc => d.kind === "doc")
     .map((d) => [d.slug, { title: d.title, sub: d.sub, pages: d.pages, landscape: !!d.landscape }]),
 );
 ---
@@ -55,20 +47,16 @@ const viewer = Object.fromEntries(
     {
       [row1, row2].map((row, r) => (
         <div class:list={["doc-row-track", r === 1 && "reverse"]}>
-          {[0, 1].map((copy) => (
-            <div class="doc-row-set" aria-hidden={copy === 1 ? "true" : undefined}>
+          {[0, 1, 2, 3].map((copy) => (
+            <div class="doc-row-set" aria-hidden={copy > 0 ? "true" : undefined}>
               {row.map((d, i) =>
-                d.kind === "photo" ? (
-                  <figure class="doc-card doc-photo" style={`--tilt:${(i + r) % 2 ? 1.6 : -1.4}deg`}>
-                    <Image src={d.photo} alt={copy === 1 ? "" : d.alt} widths={[360, 720]} sizes="360px" loading="lazy" decoding="async" />
-                  </figure>
-                ) : (
+                (
                   <button
                     type="button"
                     class="doc-card doc-real"
                     style={`--tilt:${(i + r) % 2 ? 1.6 : -1.4}deg`}
                     data-doc-open={d.slug}
-                    tabindex={copy === 1 ? -1 : undefined}
+                    tabindex={copy > 0 ? -1 : undefined}
                     aria-label={`Разгледай примерен документ: ${d.title} – ${d.sub}`}
                   >
                     <img src={`/docs/${d.slug}-card.webp`} alt="" width="260" height="340" loading="lazy" decoding="async" />
