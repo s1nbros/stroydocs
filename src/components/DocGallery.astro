@@ -2,42 +2,42 @@
 import { Image } from "astro:assets";
 import kssDesk from "../assets/kss-desk.jpg";
 import actsBinder from "../assets/acts-binder.jpg";
-
-/**
- * Two rows of document mockups (and real photos) sliding in opposite directions.
- * Every "document" is plain HTML so it stays crisp and light.
- */
-type Doc = {
-  kind: "act" | "table" | "text" | "photo";
-  title?: string;
-  sub?: string;
-  photo?: ImageMetadata;
-  alt?: string;
-  stamp?: boolean;
-};
-
-const row1: Doc[] = [
-  { kind: "table", title: "КСС", sub: "Количествено-стойностна сметка · 180 позиции" },
-  { kind: "act", title: "Акт № 12", sub: "за установяване на СМР, подлежащи на закриване", stamp: true },
-  { kind: "photo", photo: kssDesk, alt: "Разпечатана количествено-стойностна сметка на бюро" },
-  { kind: "act", title: "Акт № 14", sub: "за приемане на конструкцията", stamp: true },
-  { kind: "text", title: "Техническо предложение", sub: "за участие в обществена поръчка" },
-  { kind: "act", title: "Протокол обр. 2", sub: "за откриване на строителна площадка" },
-];
-const row2: Doc[] = [
-  { kind: "table", title: "Акт № 19", sub: "за изпълнени и подлежащи на плащане СМР" },
-  { kind: "photo", photo: actsBinder, alt: "Папка с подредени актове 12, 14, 19 и 15" },
-  { kind: "act", title: "Акт № 15", sub: "за установяване годността за приемане на строежа", stamp: true },
-  { kind: "text", title: "Оферта", sub: "ценово предложение към инвеститор" },
-  { kind: "table", title: "Анализ на цени", sub: "единични цени по видове СМР" },
-  { kind: "act", title: "Заповедна книга", sub: "вписвания и предписания", stamp: false },
-];
-
-// Pseudo-random line widths so every looks a little different
-let seed = 11;
-const w = () => 45 + Math.round(((seed = (seed * 16807) % 2147483647) / 2147483647) * 50);
 import Tape from "./Tape.astro";
 import Heading from "./Heading.astro";
+
+/**
+ * Two rows of sample documents (and photos) sliding in opposite directions.
+ * Every document is a real two-page sample made for a made-up project; its files live in public/docs/:
+ * <slug>-card.webp (the card), <slug>-1.webp and <slug>-2.webp (pages for the viewer) and <slug>.pdf.
+ * They are generated outside the site; replace the files with the same names to update them.
+ */
+type Doc = { kind: "doc"; slug: string; title: string; sub: string; pages: number; landscape?: boolean };
+type Photo = { kind: "photo"; photo: ImageMetadata; alt: string };
+type Item = Doc | Photo;
+
+const row1: Item[] = [
+  { kind: "doc", slug: "kss", title: "КСС", sub: "груб строеж · 26 позиции", pages: 2 },
+  { kind: "doc", slug: "akt-obr-12", title: "Акт обр. 12", sub: "армировка на плоча преди бетониране", pages: 2 },
+  { kind: "photo", photo: kssDesk, alt: "Разпечатана количествено-стойностна сметка на бюро" },
+  { kind: "doc", slug: "akt-obr-14", title: "Акт обр. 14", sub: "за приемане на конструкцията", pages: 2 },
+  { kind: "doc", slug: "tehnichesko-predlozhenie", title: "Техническо предложение", sub: "за обществена поръчка", pages: 2 },
+  { kind: "doc", slug: "protokol-obr-2", title: "Протокол обр. 2", sub: "откриване на площадката, линия и ниво", pages: 2 },
+];
+const row2: Item[] = [
+  { kind: "doc", slug: "akt-obr-19", title: "Акт обр. 19", sub: "изпълнени СМР за месеца и плащане", pages: 2, landscape: true },
+  { kind: "photo", photo: actsBinder, alt: "Папка с подредени актове 12, 14, 19 и 15" },
+  { kind: "doc", slug: "akt-obr-15", title: "Акт обр. 15", sub: "годност за приемане на строежа", pages: 2 },
+  { kind: "doc", slug: "oferta", title: "Оферта", sub: "ценово предложение към инвеститор", pages: 2 },
+  { kind: "doc", slug: "analiz-na-edinichni-ceni", title: "Анализ на цени", sub: "как се образува единичната цена", pages: 2 },
+  { kind: "doc", slug: "zapovedna-kniga", title: "Заповедна книга", sub: "заверка и вписани заповеди", pages: 2 },
+];
+
+// Data for the viewer, keyed by slug
+const viewer = Object.fromEntries(
+  [...row1, ...row2]
+    .filter((d): d is Doc => d.kind === "doc")
+    .map((d) => [d.slug, { title: d.title, sub: d.sub, pages: d.pages, landscape: !!d.landscape }]),
+);
 ---
 
 <Tape />
@@ -45,9 +45,12 @@ import Heading from "./Heading.astro";
   <div class="wrap">
     <p class="eyebrow" data-reveal>Документите, които изготвяме</p>
     <Heading id="gallery-title" class="max-w-4xl" text="Всяка хартия по обекта." dim="Подредена и готова за подпис." />
+    <p class="lead" data-reveal style="--i:2">
+      Отворете който и да е документ и го разгледайте целия. Това са примерни документи – обектите и участниците в тях са измислени.
+    </p>
   </div>
 
-  <div class="doc-rows mt-16" data-reveal style="--i:2">
+  <div class="doc-rows mt-14" data-reveal style="--i:3">
     {
       [row1, row2].map((row, r) => (
         <div class:list={["doc-row-track", r === 1 && "reverse"]}>
@@ -56,44 +59,24 @@ import Heading from "./Heading.astro";
               {row.map((d, i) =>
                 d.kind === "photo" ? (
                   <figure class="doc-card doc-photo" style={`--tilt:${(i + r) % 2 ? 1.6 : -1.4}deg`}>
-                    <Image src={d.photo!} alt={copy === 1 ? "" : d.alt!} widths={[360, 720]} sizes="360px" loading="lazy" decoding="async" />
+                    <Image src={d.photo} alt={copy === 1 ? "" : d.alt} widths={[360, 720]} sizes="360px" loading="lazy" decoding="async" />
                   </figure>
                 ) : (
-                  <article class="doc-card doc-paper" style={`--tilt:${(i + r) % 2 ? 1.6 : -1.4}deg`}>
-                    <header class="doc-card-head">
-                      <p class="doc-card-kicker">StroyDocs · обект 2026-{114 + i + r * 7}</p>
-                      <p class="doc-card-title">{d.title}</p>
-                      <p class="doc-card-sub">{d.sub}</p>
-                    </header>
-                    {d.kind === "table" ? (
-                      <div class="doc-card-table">
-                        {[0, 1, 2, 3, 4, 5].map(() => (
-                          <span>
-                            <i style={`width:${w()}%`} />
-                            <i />
-                            <i />
-                          </span>
-                        ))}
-                        <span class="total">
-                          <i style="width:40%" />
-                          <i />
-                          <b />
-                        </span>
-                      </div>
-                    ) : (
-                      <div class="doc-card-lines">
-                        {[0, 1, 2, 3, 4, 5, 6].map(() => (
-                          <i style={`width:${w()}%`} />
-                        ))}
-                      </div>
-                    )}
-                    <footer class="doc-card-foot">
-                      <svg viewBox="0 0 90 30" class="doc-sign" aria-hidden="true">
-                        <path d="M3 22c8-14 12-16 14-9s-3 12 3 6 8-15 11-10-2 12 4 9 6-10 10-8 1 8 6 6 8-7 12-6 6 3 10 1" />
-                      </svg>
-                      {d.stamp && <span class="doc-card-stamp">ОДОБРЕН</span>}
-                    </footer>
-                  </article>
+                  <button
+                    type="button"
+                    class="doc-card doc-real"
+                    style={`--tilt:${(i + r) % 2 ? 1.6 : -1.4}deg`}
+                    data-doc-open={d.slug}
+                    tabindex={copy === 1 ? -1 : undefined}
+                    aria-label={`Разгледай примерен документ: ${d.title} – ${d.sub}`}
+                  >
+                    <img src={`/docs/${d.slug}-card.webp`} alt="" width="260" height="340" loading="lazy" decoding="async" />
+                    <span class="doc-real-label">
+                      <b>{d.title}</b>
+                      <small>{d.sub}</small>
+                      <i class="fa-solid fa-expand" aria-hidden="true"></i>
+                    </span>
+                  </button>
                 ),
               )}
             </div>
@@ -103,3 +86,68 @@ import Heading from "./Heading.astro";
     }
   </div>
 </section>
+
+<dialog class="doc-viewer" aria-labelledby="doc-viewer-title" data-doc-viewer>
+  <div class="doc-viewer-bar">
+    <div class="min-w-0">
+      <p class="doc-viewer-kicker">Примерен документ<span class="doc-viewer-kicker-more"> · данните са измислени</span></p>
+      <h3 id="doc-viewer-title" class="doc-viewer-title" data-dv-title></h3>
+    </div>
+    <div class="doc-viewer-actions">
+      <a class="doc-viewer-pdf" href="#" data-dv-pdf aria-label="Изтегли PDF">
+        <i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span>Изтегли PDF</span>
+      </a>
+      <button type="button" class="doc-viewer-close" data-dv-close aria-label="Затвори" autofocus>
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+  <div class="doc-viewer-pages" data-dv-pages></div>
+</dialog>
+
+<script type="application/json" id="doc-viewer-data" is:inline set:html={JSON.stringify(viewer)}></script>
+
+<script>
+  type Entry = { title: string; sub: string; pages: number; landscape: boolean };
+  const data: Record<string, Entry> = JSON.parse(document.getElementById("doc-viewer-data")?.textContent || "{}");
+  const dlg = document.querySelector<HTMLDialogElement>("[data-doc-viewer]");
+  const title = dlg?.querySelector<HTMLElement>("[data-dv-title]");
+  const pdf = dlg?.querySelector<HTMLAnchorElement>("[data-dv-pdf]");
+  const pages = dlg?.querySelector<HTMLElement>("[data-dv-pages]");
+  const root = document.documentElement;
+
+  function open(slug: string) {
+    const d = data[slug];
+    if (!dlg || !d || !title || !pdf || !pages) return;
+    title.textContent = `${d.title} – ${d.sub}`;
+    pdf.href = `/docs/${slug}.pdf`;
+    pdf.download = `StroyDocs-obrazec-${slug}.pdf`;
+    pages.replaceChildren(
+      ...Array.from({ length: d.pages }, (_, i) => {
+        const img = new Image();
+        img.src = `/docs/${slug}-${i + 1}.webp`;
+        img.alt = `${d.title} – страница ${i + 1} от ${d.pages}`;
+        img.width = d.landscape ? 1797 : 1270;
+        img.height = d.landscape ? 1270 : 1797;
+        img.decoding = "async";
+        if (i > 0) img.loading = "lazy";
+        if (d.landscape) img.classList.add("is-landscape");
+        return img;
+      }),
+    );
+    pages.scrollTop = 0;
+    dlg.showModal();
+    root.classList.add("doc-viewer-open");
+  }
+
+  document.addEventListener("click", (e) => {
+    const btn = (e.target as Element | null)?.closest<HTMLElement>("[data-doc-open]");
+    if (btn?.dataset.docOpen) open(btn.dataset.docOpen);
+  });
+  dlg?.querySelector("[data-dv-close]")?.addEventListener("click", () => dlg.close());
+  // A click on the dimmed backdrop lands on the dialog element itself
+  dlg?.addEventListener("click", (e) => {
+    if (e.target === dlg) dlg.close();
+  });
+  dlg?.addEventListener("close", () => root.classList.remove("doc-viewer-open"));
+</script>
