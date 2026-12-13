@@ -1032,6 +1032,23 @@ button:hover > .btn-arrow {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
+/* A real document instead of a photo: show the whole page, no crop */
+.photo-card--doc {
+  border-radius: 18px;
+  background: #fff;
+}
+.photo-card--doc img {
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+.photo-card--doc figcaption {
+  position: static;
+  display: block;
+  padding: 11px 18px;
+  border-radius: 0;
+  background: #14213a;
+  color: rgba(255, 255, 255, 0.85);
+}
 
 /* ---------- Document gallery ---------- */
 
@@ -1084,6 +1101,32 @@ button:hover > .btn-arrow {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* Real page (landscape A4/Letter scan) */
+.doc-scan {
+  position: relative;
+  width: auto;
+  aspect-ratio: 792 / 612;
+  overflow: hidden;
+  background: #fff;
+}
+.doc-scan img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.doc-scan figcaption {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(11, 19, 32, 0.82);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 .doc-paper {
   display: flex;

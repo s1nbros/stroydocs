@@ -1,32 +1,36 @@
 ---
 import { Image } from "astro:assets";
-import kssDesk from "../assets/kss-desk.jpg";
-import actsBinder from "../assets/acts-binder.jpg";
+// Real pages of a delivered КСС (mixed-use building, Mladost; personal data of the contractor redacted)
+import kssP1 from "../assets/real/kss-mladost-p1.png";
+import kssP2 from "../assets/real/kss-mladost-p2.png";
+import kssP3 from "../assets/real/kss-mladost-p3.png";
 
 /**
- * Two rows of document mockups (and real photos) sliding in opposite directions.
- * Every "document" is plain HTML so it stays crisp and light.
+ * Two rows of documents sliding in opposite directions: real scanned pages ("scan") mixed with
+ * plain-HTML mockups that stay crisp and light.
  */
 type Doc = {
-  kind: "act" | "table" | "text" | "photo";
+  kind: "act" | "table" | "text" | "photo" | "scan";
   title?: string;
   sub?: string;
   photo?: ImageMetadata;
   alt?: string;
   stamp?: boolean;
+  /** Short label over a real page */
+  label?: string;
 };
 
 const row1: Doc[] = [
-  { kind: "table", title: "КСС", sub: "Количествено-стойностна сметка · 180 позиции" },
+  { kind: "scan", photo: kssP1, label: "КСС · рекапитулация", alt: "Реална КСС, стр. 1: рекапитулация по раздели за сграда със смесено предназначение в ж.к. „Младост“" },
   { kind: "act", title: "Акт № 12", sub: "за установяване на СМР, подлежащи на закриване", stamp: true },
-  { kind: "photo", photo: kssDesk, alt: "Разпечатана количествено-стойностна сметка на бюро" },
+  { kind: "scan", photo: kssP2, label: "КСС · основи и кофраж по коти", alt: "Реална КСС, стр. 2: основи и кофражни работи по коти" },
   { kind: "act", title: "Акт № 14", sub: "за приемане на конструкцията", stamp: true },
   { kind: "text", title: "Техническо предложение", sub: "за участие в обществена поръчка" },
   { kind: "act", title: "Протокол обр. 2", sub: "за откриване на строителна площадка" },
 ];
 const row2: Doc[] = [
   { kind: "table", title: "Акт № 19", sub: "за изпълнени и подлежащи на плащане СМР" },
-  { kind: "photo", photo: actsBinder, alt: "Папка с подредени актове 12, 14, 19 и 15" },
+  { kind: "scan", photo: kssP3, label: "КСС · бетон и армировка", alt: "Реална КСС, стр. 3: бетонови и армировъчни работи по коти" },
   { kind: "act", title: "Акт № 15", sub: "за установяване годността за приемане на строежа", stamp: true },
   { kind: "text", title: "Оферта", sub: "ценово предложение към инвеститор" },
   { kind: "table", title: "Анализ на цени", sub: "единични цени по видове СМР" },
@@ -54,7 +58,12 @@ import Heading from "./Heading.astro";
           {[0, 1].map((copy) => (
             <div class="doc-row-set" aria-hidden={copy === 1 ? "true" : undefined}>
               {row.map((d, i) =>
-                d.kind === "photo" ? (
+                d.kind === "scan" ? (
+                  <figure class="doc-card doc-scan" style={`--tilt:${(i + r) % 2 ? 1.2 : -1.1}deg`}>
+                    <Image src={d.photo!} alt={copy === 1 ? "" : d.alt!} widths={[440, 880, 1320]} sizes="440px" loading="lazy" decoding="async" />
+                    <figcaption>{d.label}</figcaption>
+                  </figure>
+                ) : d.kind === "photo" ? (
                   <figure class="doc-card doc-photo" style={`--tilt:${(i + r) % 2 ? 1.6 : -1.4}deg`}>
                     <Image src={d.photo!} alt={copy === 1 ? "" : d.alt!} widths={[360, 720]} sizes="360px" loading="lazy" decoding="async" />
                   </figure>
